@@ -1,0 +1,55 @@
+# ============================================================
+# Raw dataset files (Olist CSVs)
+# ============================================================
+# Keep the folder structure, but ignore the large raw CSVs.
+# Document download links in README instead of committing them.
+data/
+!data/.gitkeep
+
+# ============================================================
+# Secrets & connection details
+# ============================================================
+.env
+.env.*
+*.pgpass
+.pgpass
+*credentials*
+*secret*
+pg_service.conf
+
+# ============================================================
+# VS Code / IDE
+# ============================================================
+# SQLTools connection configs can contain DB passwords!
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ============================================================
+# OS junk
+# ============================================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ============================================================
+# Local DB dumps / backups / logs
+# ============================================================
+# Do not ignore *.sql scripts!
+*.dump
+*.backup
+*.bak
+*.log
+*.tmp
+*.csv.tmp
+
+# ============================================================
+# Python / notebooks (if you later explore locally)
+# ============================================================
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
