@@ -1,8 +1,26 @@
 -- ============================================================
 -- DATA QUALITY CHECKS — OLIST
 -- ============================================================
--- All violations = 0 → data is safe to analyze.
--- Some checks are "informational" (documented known quirks).
+-- Run after 02_load_data.sql. Results on the loaded dataset:
+--
+-- INFO / KNOWN OLIST QUIRKS (non-zero expected — do not "fix"):
+--   * product_missing_category       = 610  → COALESCE to 'unknown'
+--   * delivered_but_no_delivery_date = 8    → exclude via
+--                                             order_delivered_customer_date IS NOT NULL
+--   * review_id_not_unique           = 789  → PK is (review_id, order_id);
+--                                             aggregate reviews by order_id
+--   * customers_duplicate_unique_id  = 2997 → repeat customers, not a bug
+--                                             (delivered repeat rate: 2801/93358 = 3.0%)
+--   * orders_without_items           = 775  → 100% non-delivered
+--                                             (603 unavailable, 164 canceled, 5 created,
+--                                              2 invoiced, 1 shipped); 0 delivered
+--   * orders_without_payment         = 1    → known 2016 order
+--                                             bfbd0f9bdef84302105ad712db648a6c
+--
+-- PASS/FAIL (must be 0):
+--   orphan_*, duplicate_order_items_pk, non_positive_price,
+--   negative_freight, review_score_out_of_range,
+--   delivered_before_purchase, approved_before_purchase
 -- ============================================================
 
 SELECT 'orphan_orders_customer' AS check_name, COUNT(*) AS violations

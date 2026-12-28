@@ -133,26 +133,6 @@ ORDER BY product_revenue DESC;
 --   * LEFT JOIN to reviews so products without reviews still
 --     appear.
 -- ============================================================
-WITH order_review AS (
-    SELECT order_id, AVG(review_score) AS avg_review_score
-    FROM order_reviews
-    GROUP BY order_id
-),
-prod AS (
-    SELECT
-        oi.product_id,
-        p.product_category_name                              AS category,
-        COUNT(DISTINCT oi.order_id)                          AS orders,
-        SUM(oi.quantity_dummy) /* not used; replaced below */
-    FROM order_items oi
-    JOIN orders o   ON oi.order_id   = o.order_id
-    JOIN products p ON oi.product_id = p.product_id
-    WHERE o.order_status = 'delivered'
-    GROUP BY oi.product_id, p.product_category_name
-)
--- The above CTE references a column that doesn't exist — replace
--- the whole block below with the working version:
-
 SELECT
     oi.product_id,
     COALESCE(t.product_category_name_english,
@@ -380,9 +360,10 @@ WHERE order_status = 'delivered'
 -- PURPOSE: quantify the link between late delivery and
 -- customer dissatisfaction (review score).
 -- KEY LESSONS:
---   * Bucket orders by lateness: early / on-time / 1-3 days
---     late / 4-7 days late / 8+ days late.
---   * Aggregate review score per bucket.
+--   * Bucket orders by lateness: on-time / 1-3 / 4-7 / 8+ days.
+--   * PostgreSQL does NOT reliably allow GROUP BY on a SELECT
+--     alias that wraps a CASE expression. Compute the bucket
+--     in a CTE first, then GROUP BY the CTE column.
 -- ============================================================
 WITH order_review AS (
     SELECT order_id, AVG(review_score) AS avg_review_score
@@ -401,14 +382,20 @@ delays AS (
     WHERE o.order_status = 'delivered'
       AND o.order_delivered_customer_date IS NOT NULL
       AND o.order_estimated_delivery_date IS NOT NULL
+),
+bucketed AS (
+    SELECT
+        CASE
+            WHEN days_vs_estimate <= 0 THEN 'On time / early'
+            WHEN days_vs_estimate <= 3 THEN '1-3 days late'
+            WHEN days_vs_estimate <= 7 THEN '4-7 days late'
+            ELSE '8+ days late'
+        END                                                     AS delivery_bucket,
+        avg_review_score
+    FROM delays
 )
 SELECT
-    CASE
-        WHEN days_vs_estimate <= 0 THEN 'On time / early'
-        WHEN days_vs_estimate <= 3 THEN '1-3 days late'
-        WHEN days_vs_estimate <= 7 THEN '4-7 days late'
-        ELSE '8+ days late'
-    END                                                     AS delivery_bucket,
+    delivery_bucket,
     COUNT(*)                                                AS orders,
     ROUND(AVG(avg_review_score), 2)                         AS avg_review_score,
     ROUND(
@@ -416,7 +403,7 @@ SELECT
         / NULLIF(COUNT(*) FILTER (WHERE avg_review_score IS NOT NULL), 0),
         2
     )                                                       AS low_review_pct
-FROM delays
+FROM bucketed
 WHERE avg_review_score IS NOT NULL
 GROUP BY delivery_bucket
 ORDER BY
@@ -426,7 +413,7 @@ ORDER BY
         WHEN '4-7 days late'   THEN 3
         ELSE 4
     END;
-
+    
 
 -- ============================================================
 -- Q9 — Seller scorecard
