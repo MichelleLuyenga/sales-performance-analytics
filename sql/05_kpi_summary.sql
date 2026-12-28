@@ -26,19 +26,17 @@ revenue AS (
 ),
 customers AS (
     SELECT
-        COUNT(DISTINCT c.customer_unique_id)                 AS unique_customers,
-        COUNT(DISTINCT CASE
-            WHEN co.order_count >= 2 THEN c.customer_unique_id
-        END)                                                  AS repeat_customers
-    FROM customers c
-    JOIN (
-        SELECT o.customer_id, COUNT(DISTINCT o.order_id) AS order_count
-        FROM orders o
+        COUNT(*)                                          AS unique_customers,
+        COUNT(*) FILTER (WHERE order_count >= 2)          AS repeat_customers
+    FROM (
+        SELECT
+            c.customer_unique_id,
+            COUNT(DISTINCT o.order_id)                    AS order_count
+        FROM customers c
+        JOIN orders o ON o.customer_id = c.customer_id
         WHERE o.order_status = 'delivered'
-        GROUP BY o.customer_id
-    ) co ON co.customer_id = c.customer_id
-    JOIN orders o ON o.customer_id = c.customer_id
-    WHERE o.order_status = 'delivered'
+        GROUP BY c.customer_unique_id
+    ) t
 ),
 reviews AS (
     SELECT ROUND(AVG(review_score), 2) AS avg_review_score,
