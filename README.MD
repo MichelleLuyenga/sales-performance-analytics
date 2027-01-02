@@ -10,6 +10,13 @@ Pure-SQL analytics project on the real **Olist Brazilian E-Commerce Public Datas
 - ~100k orders from 2016–2018 across 9 relational CSV files.
 - Source: https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
 
+## Dashboard
+
+![Olist Sales Analytics Dashboard](dashboard/dashboard_preview.png)
+
+📄 [Open PDF version](dashboard/Olist_Sales_Analytics.pdf) ·
+📊 [Download Power BI file (.pbix)](dashboard/Olist_Sales_Analytics.pbix)
+
 ## Business Questions Answered
 
 1. Monthly GMV, order volume, AOV, and MoM growth (seasonality / Black Friday)
